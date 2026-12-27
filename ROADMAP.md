@@ -1,0 +1,15 @@
+# Student workspace roadmap
+
+The live app runs from main. V2 is a separate trial. Each row lists the problem, ongoing cost, exposure and difficulty. Done means checked in the stated scope. Partial has remaining work. Unverified needs an external check. Not started has no implementation yet.
+
+| Order / feature | Status | Problem solved | Cost | Privacy risk | Difficulty |
+|---|---|---|---|---|---|
+| 1 Current bar, editor and phone | Done | Fix missed tasks | Free | Local exports | Low |
+| 1 Additional UI ZIP | Unverified | Check any newer editor design | Free | Inspect files first | Low |
+| 2 Accounts, offline sync and migration | Not started | Avoid duplicate entry across devices | Free tier | Cloud coursework | High |
+| 3 Bundles, today, search, reminders, repeats, subtasks, attendance forecast and portfolio | Not started | Turn scattered work into next actions | Free | Private links | Medium |
+| 4 Goals, milestones, weekly actions, hints, retries, proof and bad weeks | Not started | Practise independently | Free | Learning history | Medium |
+| 5 Tutor, document reading, notice drafts and interviews | Not started | Get feedback and catch deadlines | Free prompts | Pasted content leaves device | Medium |
+| 6 Exam packs, submission checks, file drop and sharing | Not started | Keep materials together | Existing storage | File names and link permissions | Medium |
+| 7 Study partner | Not started | Share progress | Free | Weekly counts | Low |
+

@@ -1,6 +1,6 @@
 # Maintenance handoff
 
-Current release is v1. Windows Design A replaces only the presentation layer. The phone app uses manual JSON transfer. Keep v2 on hold until separately authorised. Its spec is a design document.
+Current release is v1. Windows Design A replaces only the presentation layer. The phone app uses manual JSON transfer. Use v2 for development only. Never merge or deploy v2 until the owner has tested it and explicitly approves. The final checkpoint below gives the next action. Keep v1 authoritative and use synthetic fixtures until cloud isolation and restore tests pass.
 
 - Windows entry point: windows/bar.pyw. island.py draws the pill and sends Windows media keys. model.py validates, merges and atomically replaces local files. migration.py reads the Work and Courses sheets of an optional workbook. An empty migration leaves the flag available.
 - Phone entry point: phone/index.html. app.js handles browser storage and update checks. model.js defines merge and backup rules. sw.js caches the static files separately from tasks.
@@ -22,3 +22,8 @@ The GitHub Pages address is [College tasks](https://newghost011k.github.io/os/).
 1. Edit the app under phone/. Run the Node test command above and update the service worker cache ID if prompted. Rerun the tests.
 2. Push the reviewed phone changes to main. The Pages workflow tests the phone app and publishes only the eight named assets from phone/ directly at the site root. If the asset list changes, review the workflow allowlist and the service worker cache list together.
 3. Check the deployment job in Actions. Open the HTTPS address online, wait for offline readiness and reopen after activation. Check an example task survives an offline restart. Keep the site address and browser profile stable. Export from the old address before moving to a different URL and import at the new address if needed.
+
+
+### Stage 1 — Verify the current Windows editor and offline release
+
+11 Python and 10 JS tests passed. Run python tests/windows_smoke.py in the checkout on Windows to exercise a mapped bar and editor with temporary synthetic tasks. Add, edit, completion, Undo, opacity and minimize/restore passed. Live Edge HTTPS checks passed for all eight files and offline reopening. Physical Motorola, actual playback and any newer UI ZIP are UNVERIFIED. No newer attachment was available. Next build isolated storage, migration and account sync under v2/.
