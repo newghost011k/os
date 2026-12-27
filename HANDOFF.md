@@ -31,3 +31,7 @@ The GitHub Pages address is [College tasks](https://newghost011k.github.io/os/).
 ### Stage 2 — Isolate local workspaces and add Supabase sync scaffolding
 
 Run py v2/desktop.py for the v2 bar and local workspace. See v2/SETUP.md before enabling cloud. Four v2 Node tests passed. On Windows, temporary SQLite and Tk plus Edge passed synthetic tasks, marks, attendance and completion/undo. Standalone mobile-width Edge passed offline reopening. PostgreSQL 19 with mock auth passed isolation.sql. Real account isolation, cloud sync, phone install, Windows credential protection and personal cutover are UNVERIFIED. Uses one records table per project with per-owner RLS and kinds. No real migration performed. Next add task details, routines, attendance forecasts and portfolio.
+
+### Stage 3 — Add task details, scheduling, attendance scenarios and portfolio capture
+
+Six v2 Node tests and local desktop plus offline mobile-width Edge passed. Fixed the Tk edit adapter rejecting extra bundle fields. The retry test now waits for the subtask save before completion and checks the advanced reminder date. Repeats create one next occurrence. Reminders are in Today while open. Use distinct term/course labels. Resolve overlapping daily totals before forecasting. Next implement independent practice and goal review.

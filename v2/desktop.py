@@ -9,6 +9,7 @@ import threading
 import tkinter as tk
 import uuid
 import webbrowser
+from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tkinter import messagebox
@@ -125,8 +126,9 @@ class StudyBar(Bar):
         self.state = {'version':1, 'tasks':[]}
         for row in self.document['rows'].values():
             if row['kind']=='task' and not row['deleted']:
-                self.state['tasks'].append(dict(row['data'],id=row['id'].replace('-',''),
-                                                updated=0,rev=row.get('op') or '0'*32,deleted=False))
+                fields = {k:row['data'][k] for k in ('title','course','due','done')}
+                self.state['tasks'].append(dict(fields,id=row['id'].replace('-',''),
+                                                updated=0,rev='0'*32,deleted=False))
 
     def poll(self):
         if not self.root.grab_current():
@@ -146,11 +148,33 @@ class StudyBar(Bar):
         if row.get('conflict'):
             raise ValueError('Resolve the conflict in Workspace.')
         data = {**row.get('data',{}), **{k:task[k] for k in ('title','course','done','due')}}
+        if data.get('repeat') and not data['due'] and not task['deleted']:
+            raise ValueError('A repeating task needs a due date.')
+        if completion:
+            data['completed'] = date.today().isoformat()
+        elif not data['done']:
+            data.pop('completed',None)
         updated = dict(id=key, kind='task', rev=row.get('rev',0), op=str(uuid.uuid4()),
                        base=row.get('base') if row.get('op') else row.get('data'),
                        data={} if task['deleted'] else data, deleted=task['deleted'])
         draft = {**self.document,'rows':{**self.document['rows'],key:updated}}
+        next_id = None
+        if completion and data.get('repeat'):
+            period = timedelta(days=data['repeat'])
+            following = dict(data,checks=[],done=False,completed='')
+            for field in ('reminder','due'):
+                if following.get(field):
+                    following[field] = (date.fromisoformat(following[field])+period).isoformat()
+            next_id = str(uuid.uuid4())
+            draft['rows'][next_id] = dict(id=next_id,kind='task',data=following,deleted=False,
+                                         rev=0,op=str(uuid.uuid4()),base=None)
+            data['repeat'] = None
+        elif self.last_completion and self.last_completion['id']==task['id'] and not data['done']:
+            generated = getattr(self,'generated',None)
+            if generated and generated in draft['rows']:
+                data['repeat'] = draft['rows'].pop(generated)['data']['repeat']
         save(self.db,self.version,draft)
+        self.generated = next_id
         self.load_rows()
         self.last_completion = next((t for t in self.state['tasks'] if completion and t['id']==completion['id']),None)
         self.refresh()

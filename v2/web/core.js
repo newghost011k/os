@@ -129,3 +129,35 @@ export async function syncRecords(client, state, apply) {
   await apply(draft => {draft.lastSync = new Date().toISOString();});
 }
 
+export function offset(date, days) {
+  const value = new Date(date + 'T00:00:00Z');
+  value.setUTCDate(value.getUTCDate() + days);
+  return value.toISOString().slice(0,10);
+}
+
+export function forecast(held, attended, target) {
+  if (!held) return 'No classes recorded';
+  if (!target?.confirmed) return 'CHECK THIS · confirm a target';
+  const p = target.percent;
+  const margin = attended * 10000 - held * p;
+  if (margin >= 0) return 'Can miss ' + Math.floor(margin/p) + ' consecutive classes';
+  if (p === 10000) return 'Cannot reach exactly 100% with future attendance alone';
+  return 'Must attend ' + Math.ceil(-margin/(10000-p)) + ' consecutive classes';
+}
+
+export function completeTask(state, row) {
+  const d = row.data;
+  if (!d.done && d.repeat) {
+    const next = {...d,due:offset(d.due,d.repeat),checks:[],
+      reminder:d.reminder ? offset(d.reminder,d.repeat) : ''};
+    change(state,'task',next);
+    change(state,'task',{...d,done:true,repeat:null,completed:today()},row.id);
+  } else {
+    change(state,'task',{...d,done:!d.done,completed:d.done?'':today()},row.id);
+  }
+}
+
+export function dueNow(d, day=today()) {
+  return !d.done && Boolean((d.due && d.due<=day) || (d.reminder && d.reminder<=day));
+}
+

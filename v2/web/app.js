@@ -1,4 +1,5 @@
-import {fresh, change, checkState, today, resolve, importV1, syncRecords, same} from './core.js';
+import {fresh, change, checkState, today, resolve, importV1, syncRecords, same,
+        forecast, completeTask, dueNow} from './core.js';
 import {transaction, recovery, desktop, bridge} from './storage.js';
 
 const $ = id => document.getElementById(id);
@@ -36,8 +37,13 @@ function button(parent, label, fn, style = '') {
 
 const actions = parent => element('div',null,parent,'actions');
 const rows = kind => Object.values(state.rows).filter(r => r.kind===kind && !r.deleted);
-const taskFields = [['course','Course'],['title','Task'],['due','Due','date',true]];
+const links = [['file','OneDrive link','url',true],['code','Code link','url',true]];
+const taskFields = [['course','Course'],['title','Task'],['due','Due','date',true],
+  ['notes','Notes','textarea',true],...links,
+  ['reminder','Show in Today from','date',true],['repeat','Repeat every N days','number',true],
+  ['steps','Subtasks, one per line','textarea',true]];
 const types = {
+  portfolio:['Project',[['title','Project'],['screenshot','Screenshot link','url'],['code','Code link','url'],['learned','What I learned','textarea']]],
   task:['Task',taskFields],
   attendance:['Attendance',[['course','Course'],['due','Class date','date'],['held','Held','number'],['attended','Attended','number']]],
   mark:['Mark',[['course','Course'],['title','Assessment'],['earned','Earned (blank if unknown)','number',true],['possible','Possible','number'],['weight','Confirmed weight (%)','number',true]]]
@@ -99,6 +105,9 @@ function editor(kind, row, defaults = {}) {
   fields((row?'Edit ':'Add ')+label.toLowerCase(),schema,initial,async values=>{
     const data = {...initial,...values};
     if (kind==='task') data.done ??= false;
+    if (kind==='task' && data.repeat!==null && (!data.due || !Number.isSafeInteger(data.repeat) ||
+        data.repeat<1 || data.repeat>3650)) throw Error('Enter a due date and a repeat interval of 1–3650 days.');
+    if (data.steps!==initial.steps) data.checks=[];
     if (kind==='attendance') data.title = data.course+' '+data.due;
     if (kind==='mark' && data.weight>100) throw Error('Check the percentage.');
     await update(draft=>{
@@ -115,25 +124,110 @@ function card(row, parent=page) {
   const d = row.data;
   const item = element('article',null,parent);
   element('h2',d.title,item);
-  let description = [d.course,d.due].filter(Boolean).join(' · ');
+  let description = [d.course,d.due,d.done?'Completed':''].filter(Boolean).join(' · ');
   if (row.kind==='attendance') description = d.attended+' / '+d.held+' attended';
   if (row.kind==='mark') description += ' · '+(d.earned ?? 'Pending')+' / '+d.possible;
   element('small',description,item);
+  if (d.notes || d.learned) element('p',d.notes || d.learned,item);
+  for (const key of ['file','code','screenshot']) {
+    if (!d[key] || !/^https:\/\//i.test(d[key])) continue;
+    const a = element('a',key==='file'?'OneDrive':key,item);
+    a.href=d[key]; a.target='_blank'; a.rel='noopener noreferrer';
+  }
+  if (d.reminder && !d.done) element('p','Reminder · '+d.reminder,item);
   if (row.conflict) {
     element('p','Resolve this record under Account.',item);
     return;
   }
+  if (d.steps) {
+    d.steps.split('\n').forEach((step,i)=>{
+      if (!step.trim()) return;
+      const label=element('label',null,item);
+      const check=element('input',null,label);
+      check.type='checkbox';
+      check.checked=d.checks?.includes(i) || false;
+      label.append(step);
+      check.onchange=async()=>{
+        const checks=new Set(d.checks || []);
+        if (check.checked) checks.add(i); else checks.delete(i);
+        try {
+          await update(draft=>{
+            expectRow(draft,row);
+            change(draft,row.kind,{...d,checks:[...checks]},row.id);
+          });
+        } catch (error) {check.checked=!check.checked;message(error.message);}
+      };
+    });
+  }
   const bar = actions(item);
   if (row.kind==='task') button(bar,d.done?'Reopen':'Done',()=>update(draft=>{
     expectRow(draft,row);
-    change(draft,'task',{...d,done:!d.done},row.id);
+    completeTask(draft,row);
   }));
+  if (row.kind==='task' && d.done) button(bar,'Capture project',()=>{
+    const captured=rows('portfolio').find(p=>p.data.source===row.id);
+    editor('portfolio',captured,{source:row.id,title:d.title,code:d.code||''});
+  });
   button(bar,'Edit',()=>editor(row.kind,row));
   button(bar,'Delete',async()=>{
     if (confirm('Delete this record on all synced devices?')) {
       await update(draft=>{expectRow(draft,row);change(draft,row.kind,d,row.id,true);});
     }
   });
+}
+
+let search = '';
+function taskList(onlyToday) {
+  const input = element('input');
+  input.type='search';
+  input.placeholder='Search title, course or notes';
+  input.value=search;
+  input.oninput=()=>{search=input.value;show();};
+  button(page,'Add task',()=>editor('task',null,onlyToday?{due:today()}:{}),'primary');
+  const results=element('section');
+  function show() {
+    results.replaceChildren();
+    const tasks=rows('task').filter(({data:d})=>
+      (!onlyToday || dueNow(d)) && [d.title,d.course,d.notes,d.steps].join(' ').toLowerCase().includes(search.toLowerCase()));
+    tasks.sort((a,b)=>Number(a.data.done)-Number(b.data.done) ||
+      (a.data.due||'9999Z').localeCompare(b.data.due||'9999Z'));
+    if (!tasks.length) element('p',onlyToday?'Nothing due or reminded today.':'No matches.',results);
+    tasks.forEach(r=>card(r,results));
+  }
+  show();
+}
+
+function attendance() {
+  const records=rows('attendance');
+  for (const course of new Set(records.map(r=>r.data.course))) {
+    const entries=records.filter(r=>r.data.course===course);
+    const target=rows('target').filter(r=>r.data.course===course);
+    const box=element('article');
+    element('h2',course,box);
+    if (target.length>1 || entries.some(r=>r.conflict) || target[0]?.conflict ||
+        new Set(entries.map(r=>r.data.due)).size!==entries.length) {
+      element('p','Resolve duplicate dates or conflicting records before forecasting.',box);
+      continue;
+    }
+    const held=entries.reduce((s,r)=>s+r.data.held,0);
+    const attended=entries.reduce((s,r)=>s+r.data.attended,0);
+    const last=entries.map(r=>r.data.due).sort().at(-1);
+    const t=target[0];
+    const rate=held?(100*attended/held).toFixed(1)+'%':'—';
+    element('p',rate+' · Recorded sessions only through '+last,box);
+    element('p',forecast(held,attended,t?.data),box);
+    button(box,t?'Target '+t.data.percent/100+'%':'Confirm target',()=>{
+      fields('Attendance for '+course,[['percent','Required percentage','number'],['confirmed','I confirm this course target','checkbox']],
+        {percent:t?t.data.percent/100:''},async v=>{
+          if (!/^\d+(\.\d{1,2})?$/.test(String(v.percent))) throw Error('Use up to two decimals.');
+          await update(draft=>{
+            expectRow(draft,t);
+            change(draft,'target',{...v,title:course,course,percent:Math.round(v.percent*100)},t?.id);
+          });
+        });
+    });
+  }
+  list('attendance');
 }
 
 function list(kind) {
@@ -280,7 +374,8 @@ function accountPage() {
   }
 }
 
-const screens = {Tasks:()=>list('task'),Attendance:()=>list('attendance'),Marks:()=>list('mark'),Account:accountPage};
+const screens = {Tasks:()=>taskList(false),Today:()=>taskList(true),Attendance:attendance,
+  Marks:()=>list('mark'),Portfolio:()=>list('portfolio'),Account:accountPage};
 function render() {
   const all = Object.values(state.rows);
   const conflicts = all.filter(r=>r.conflict).length;

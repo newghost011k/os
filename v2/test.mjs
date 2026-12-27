@@ -52,3 +52,23 @@ test('dropped acknowledgement converges from the next snapshot',async()=>{
   assert.equal(s.rows[a.id].op,undefined);
 });
 
+import {forecast,dueNow,completeTask} from './web/core.js';
+test('confirmed attendance boundaries and missing rules',()=>{
+  const target={confirmed:true,percent:8000};
+  assert.match(forecast(10,8,null),/CHECK THIS/);
+  assert.match(forecast(0,0,target),/No classes/);
+  assert.match(forecast(10,9,target),/miss 1 /);
+  assert.match(forecast(10,8,target),/miss 0 /);
+  assert.match(forecast(10,7,target),/attend 5 /);
+  assert.match(forecast(10,9,{confirmed:true,percent:10000}),/Cannot/);
+});
+test('reminder and recurring occurrence reset',()=>{
+  const s=fresh('trial');
+  const row=change(s,'task',{...task,due:'2032-02-28',repeat:1,reminder:'2032-02-27',checks:[0]});
+  assert.ok(dueNow(row.data,'2032-02-27'));
+  completeTask(s,row);
+  const next=Object.values(s.rows).find(r=>!r.data.done);
+  assert.equal(next.data.due,'2032-02-29');
+  assert.deepEqual(next.data.checks,[]);
+  assert.throws(()=>validate('task',{...task,code:'javascript:alert(1)'}));
+});
