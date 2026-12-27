@@ -27,3 +27,7 @@ The GitHub Pages address is [College tasks](https://newghost011k.github.io/os/).
 ### Stage 1 — Verify the current Windows editor and offline release
 
 11 Python and 10 JS tests passed. Run python tests/windows_smoke.py in the checkout on Windows to exercise a mapped bar and editor with temporary synthetic tasks. Add, edit, completion, Undo, opacity and minimize/restore passed. Live Edge HTTPS checks passed for all eight files and offline reopening. Physical Motorola, actual playback and any newer UI ZIP are UNVERIFIED. No newer attachment was available. Next build isolated storage, migration and account sync under v2/.
+
+### Stage 2 — Isolate local workspaces and add Supabase sync scaffolding
+
+Run py v2/desktop.py for the v2 bar and local workspace. See v2/SETUP.md before enabling cloud. Four v2 Node tests passed. On Windows, temporary SQLite and Tk plus Edge passed synthetic tasks, marks, attendance and completion/undo. Standalone mobile-width Edge passed offline reopening. PostgreSQL 19 with mock auth passed isolation.sql. Real account isolation, cloud sync, phone install, Windows credential protection and personal cutover are UNVERIFIED. Uses one records table per project with per-owner RLS and kinds. No real migration performed. Next add task details, routines, attendance forecasts and portfolio.
