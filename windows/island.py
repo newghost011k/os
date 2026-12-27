@@ -177,7 +177,13 @@ class Island:
             self.target(x,316,w,38,fn)
         self.text(23,370,"Import workbook",12,MINT)
         self.target(16,356,124,28,self.migrate)
-        self.text(485,370,"Select to edit  ·  Tick to complete",12,SUBTLE,anchor="e")
+        if self.last_completion:
+            self.text(164,370,"Done: " + self.last_completion["title"],12,SUBTLE,limit=241)
+            self.rounded(420,357,66,26,9,"#253e40")
+            self.text(453,370,"Undo",13,MINT,True,anchor="center")
+            self.target(420,357,66,26,self.undo_completion)
+        else:
+            self.text(485,370,"Select to edit  ·  Tick to complete",12,SUBTLE,anchor="e")
         c.create_line(22,386,486,386,fill=EDGE)
         self.music(87,412)
         self.text(203,412,"Opacity",13,SUBTLE)

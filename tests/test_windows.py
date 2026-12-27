@@ -1,6 +1,7 @@
 """Offline tests with synthetic records and temporary files only."""
 import json
 import os
+import runpy
 import sys
 import tempfile
 import unittest
@@ -120,4 +121,55 @@ class TrackerTests(unittest.TestCase):
         make_workbook(self.path, "invalid")
         with self.assertRaisesRegex(ValueError, "Work row 2"):
             read_workbook(self.path)
+
+
+@unittest.skipUnless(sys.platform == "win32", "Windows bar uses msvcrt")
+class CompletionTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / "state.json"
+        bar_type = runpy.run_path(str(Path(model.__file__).with_name("bar.pyw")))["Bar"]
+        bar_type.save.__globals__["STORE"] = self.path
+        self.bar = bar_type.__new__(bar_type)
+        self.bar.draw = lambda: None
+        self.bar.index = 0
+        self.bar.choice = None
+        self.bar.last_completion = None
+        self.task = model.edited(course="AA", title="Sample")
+        self.bar.state = dict(document(self.task), migrated=True)
+        self.bar.refresh()
+        self.bar.complete(self.task)
+        self.assertEqual(self.bar.rows, [])
+        self.completed = self.bar.last_completion
+        self.assertTrue(self.completed["done"])
+
+    def test_undo_beats_old_export_and_survives_restart(self):
+        self.bar.undo_completion()
+        reopened, = self.bar.rows
+        self.assertEqual(reopened["id"], self.task["id"])
+        self.assertGreater(reopened["updated"], self.completed["updated"])
+        self.assertNotEqual(reopened["rev"], self.completed["rev"])
+        self.assertFalse(reopened["done"])
+        self.assertIsNone(self.bar.last_completion)
+        self.assertEqual(model.read(self.path), dict(document(reopened), migrated=True))
+        self.assertEqual(model.merge(document(self.completed), document(reopened)),
+                         document(reopened))
+
+    def test_newer_import_cancels_undo(self):
+        deletion = model.edited(self.completed, deleted=True)
+        self.bar.save(document(deletion), backup=True)
+        self.assertIsNone(self.bar.last_completion)
+        self.bar.undo_completion()
+        self.assertEqual(model.read(self.path)["tasks"], [deletion])
+
+    def test_failed_undo_can_be_retried(self):
+        with patch("model.os.replace", side_effect=PermissionError("denied")), \
+                patch.object(self.bar, "error") as error:
+            self.bar.undo_completion()
+            error.assert_called_once()
+        self.assertEqual(self.bar.last_completion, self.completed)
+        self.assertEqual(model.read(self.path)["tasks"], [self.completed])
+        self.bar.undo_completion()
+        self.assertEqual(len(self.bar.rows), 1)
 

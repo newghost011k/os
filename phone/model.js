@@ -38,3 +38,31 @@ export function daysLeft(due,now=new Date()){
   const today=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
   return Math.round((Date.parse(due+"T00:00:00Z")-Date.parse(today+"T00:00:00Z"))/86400000);
 }
+
+export function backupKeys(storage, prefix) {
+  return Object.keys(storage).filter(key => key.startsWith(prefix)).sort().reverse();
+}
+
+// Called inside the existing per-site write lock. Never free space by
+// deleting a previous recovery point before a successful state write.
+export function saveState(storage, key, prefix, before, after, backup) {
+  const previous = backupKeys(storage, prefix);
+  let pending;
+  try {
+    if (backup) {
+      // Keep chronological order even for two imports in the same millisecond.
+      const latest = previous[0]?.slice(prefix.length, prefix.length + 24);
+      const time = Math.max(Date.now(), (Date.parse(latest) || 0) + 1);
+      pending = prefix + new Date(time).toISOString() + ":" + crypto.randomUUID();
+      storage.setItem(pending, JSON.stringify(before));
+    }
+    storage.setItem(key, JSON.stringify(after));
+  } catch (error) {
+    if (pending) storage.removeItem(pending);
+    if (error.name === "QuotaExceededError") {
+      throw new Error("Phone storage is full. Your tasks and earlier backups are safe. Export a copy, free space and retry.");
+    }
+    throw error;
+  }
+  for (const old of previous.slice(backup ? 9 : 10)) storage.removeItem(old);
+}

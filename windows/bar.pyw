@@ -19,6 +19,7 @@ class Bar(Island):
         try: msvcrt.locking(self.lock.fileno(),msvcrt.LK_NBLCK,1)
         except OSError: raise RuntimeError("The bar is already running. Check your taskbar.")
         self.state=read(STORE) if STORE.exists() else {**empty(),"migrated":False}
+        self.last_completion = None
         validate(self.state)
         if type(self.state.get("migrated")) is not bool: raise ValueError("Invalid migration flag in saved data.")
         self.setup()
@@ -28,9 +29,13 @@ class Bar(Island):
             if event.widget==self.root and self.root.state()=="normal":
                 self.root.unbind("<Map>",binding);self.root.after_idle(lambda:self.root.overrideredirect(True))
         binding=self.root.bind("<Map>",restored,add="+")
-    def save(self,incoming,backup=False,migrate=False):
+    def save(self,incoming,backup=False,migrate=False,completion=None):
         result=merge(self.state,incoming)
         self.state=commit(STORE,self.state,result,self.state["migrated"] or migrate,backup)
+        if completion is not None:
+            self.last_completion = completion
+        elif self.last_completion not in self.state["tasks"]:
+            self.last_completion = None
         self.refresh()
     def error(self,err):
         messagebox.showerror("Action failed",str(err)+"\nYour previous tasks are unchanged.",parent=self.root)
@@ -50,8 +55,23 @@ class Bar(Island):
         t=self.selected()
         if not t:return
         if delete and not messagebox.askyesno("Delete task","Delete this task on the next sync too?",parent=self.root):return
-        try:self.save({"version":1,"tasks":[edited(t,**({"deleted":True} if delete else {"done":True}))]})
-        except Exception as err:self.error(err)
+        try:
+            updated = edited(t, deleted=True) if delete else edited(t, done=True)
+            self.save({"version": 1, "tasks": [updated]},
+                      completion=None if delete else updated)
+        except Exception as err:
+            self.error(err)
+
+    def undo_completion(self):
+        completed = self.last_completion
+        if not completed or completed not in self.state["tasks"]:
+            return
+        try:
+            reopened = edited(completed, done=False)
+            self.save({"version": 1, "tasks": [reopened]})
+        except Exception as err:
+            self.error(err)
+
     def export(self):
         dest=filedialog.asksaveasfilename(parent=self.root,initialfile="college-tasks.json",defaultextension=".json")
         if dest:

@@ -1,4 +1,4 @@
-import {empty,merge,edit,daysLeft} from "./model.js";
+import {empty,merge,edit,daysLeft,backupKeys,saveState} from "./model.js";
 const el=id=>document.getElementById(id);
 const scope="college-tasks:"+new URL(".",location.href).pathname;
 const key=scope+":state",prefix=scope+":backup:";
@@ -9,8 +9,7 @@ async function write(change,backup=false){
   if(!navigator.locks)throw Error("Open the HTTPS app in a current browser.");
   await navigator.locks.request(key,()=>{
     const before=read(),after=change(before);
-    if(backup)localStorage.setItem(prefix+new Date().toISOString()+":"+crypto.randomUUID(),JSON.stringify(before));
-    localStorage.setItem(key,JSON.stringify(after));
+    saveState(localStorage,key,prefix,before,after,backup);
   });render();
 }
 function button(text,action){const b=document.createElement("button");b.textContent=text;b.onclick=async()=>{try{await action();}catch(e){report(e);}};return b;}
@@ -38,7 +37,7 @@ function render(){
     }
   }
   const list=el("backups");list.replaceChildren();
-  const ids=Object.keys(localStorage).filter(k=>k.startsWith(prefix)).sort().reverse();
+  const ids=backupKeys(localStorage,prefix);
   for(const id of ids)list.add(new Option(id.slice(prefix.length,prefix.length+24),id));
   el("restore").disabled=!ids.length;
 }
@@ -50,4 +49,36 @@ el("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const i
 el("restore").onclick=async()=>{try{const id=el("backups").value;if(id&&confirm("Replace local tasks with this backup? The current state will also be backed up."))await write(()=>parse(localStorage.getItem(id)),true);}catch(err){report(err);}};
 function refresh(){try{render();}catch(err){report(err);}}
 window.addEventListener("storage",refresh);window.addEventListener("focus",refresh);refresh();setInterval(refresh,60000);
-(async()=>{try{await navigator.serviceWorker.register("./sw.js");await navigator.serviceWorker.ready;el("offline").textContent="Ready for offline use";}catch(e){el("offline").textContent="Offline setup failed. Reopen online to retry.";}})();
+async function setupOffline() {
+  const workers = navigator.serviceWorker;
+  const status = el("offline");
+  if (!workers) {
+    status.textContent = "Offline setup requires HTTPS and a supported browser.";
+    return;
+  }
+  // Switch on the next navigation. Never interrupt a draft or a file import.
+  let controlled = Boolean(workers.controller);
+  let updated = false;
+  workers.addEventListener("controllerchange", () => {
+    if (controlled) {
+      updated = true;
+      status.textContent = "Update ready. Finish editing, then reopen the app.";
+    }
+    controlled = true;
+  });
+  try {
+    const registration = await workers.register("./sw.js", {updateViaCache: "none"});
+    function checkForUpdate() {
+      if (document.visibilityState === "visible" && navigator.onLine) {
+        registration.update().catch(() => {}); // Keep the last complete offline release.
+      }
+    }
+    window.addEventListener("online", checkForUpdate);
+    document.addEventListener("visibilitychange", checkForUpdate);
+    await workers.ready;
+    if (!updated) status.textContent = "Ready for offline use";
+  } catch {
+    status.textContent = "Offline setup failed. Reopen online to retry.";
+  }
+}
+setupOffline();
