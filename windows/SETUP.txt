@@ -1,0 +1,15 @@
+DESIGN A / V1
+Close the old bar first. Extract to its own folder. Both versions use the same local task file and one-time import flag. To switch back, close this bar and open your original bar.pyw. No migration needed.
+Click the title to expand. Drag the background to move. Use the wheel or Earlier / Later for more tasks. Select a task and use Edit to see its full title and date. Click the top edge or up arrow to collapse.
+The opacity slider runs from 85% to 100% and starts at 94% each launch. Music buttons send Previous, Play/Pause and Next to Windows. Windows chooses the active player. No song information is collected.
+
+WINDOWS TASK BAR
+1. Install Python 3.10 or newer from python.org if needed. Include Tcl/Tk and the Python launcher in setup. No pip packages are needed.
+2. Extract the ZIP to a regular folder. Double-click bar.pyw. If Windows asks for an app, use Python. Alternatively open Terminal inside the extracted folder and run: py bar.pyw
+3. Click the dark bar to expand. Drag the dark strip to move. Select a row before Edit or Delete. Tick its square to mark it done. Hide minimizes it; click College tasks on the taskbar to restore. Close quits. Relaunch from the same file.
+4. Click Import workbook once and pick your latest 01 Tracker.xlsx. Close/save the workbook first. The preview counts unfinished Work rows, skipping Yes and dropped courses. Unknown dates stay blank. Fix any row reported as incomplete and retry. An empty import leaves the option available. The spreadsheet is never modified. Manage deadlines and completion in the app from now on.
+5. Add a course, title and optional YYYY-MM-DD deadline. For a general task use Personal as the course. Open rows sort overdue first; completed rows leave the list but stay in your export.
+6. Export to Documents, transfer the JSON with Smart Connect, then Import on the other device. Export there and import the result back to converge both copies. Sync device clocks. Later edit time wins, including deletions. At the same time a deletion wins; otherwise the larger random revision ID wins. Keep tombstones in the JSON. Separate manually created tasks have different IDs even if they share a title.
+7. Data lives in %LOCALAPPDATA%\CollegeTaskBar. Backups are dated by a numeric timestamp inside backups. To undo an import, close the bar, copy state.json somewhere safe, then copy the desired backup over state.json and reopen. Importing a backup instead would merge it. Keep periodic external exports. An unreadable state file stops startup so the original can be recovered.
+8. Verify on your display: click, drag, minimize/restore, close/reopen, and try a two-day deadline. Test migration on the latest workbook only. No task data belongs in a public repository.
+
