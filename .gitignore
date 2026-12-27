@@ -43,3 +43,4 @@
 .env*
 backups/
 __pycache__/
+!/.github/workflows/pages.yml

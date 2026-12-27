@@ -1,0 +1,50 @@
+name: Publish phone app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'phone/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-pages
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Verify phone release
+        run: node --test tests/phone.test.mjs
+      - name: Stage only the phone files at the site root
+        run: |
+          mkdir site
+          cp phone/{index.html,app.js,model.js,style.css,sw.js,manifest.webmanifest,icon-192.png,icon-512.png} site/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy phone app
+        id: deployment
+        uses: actions/deploy-pages@v4

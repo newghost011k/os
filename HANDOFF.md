@@ -14,3 +14,11 @@ Current release is v1. Windows Design A replaces only the presentation layer. Th
 - Windows Undo covers the last local completion in this running session. It saves a new revision using the same ID. A superseding imported revision invalidates Undo. A failed undo save can be retried. The sync format is unchanged.
 - Phone imports and restores save a recovery copy before writing state. Only after a successful state write are backups trimmed to the latest ten. A failed state write rolls back its pending backup. On quota errors, export first, free space and retry. Preserve existing site data.
 - Source ab26c03 passed 11 Python and 10 Node tests locally. See TEST_REPORT.md for separate browser checks and remaining device checks.
+
+## Publish the phone app
+
+The GitHub Pages address is [College tasks](https://newghost011k.github.io/os/). The site uses the same repository as the source. The owner must select **Settings → Pages → Build and deployment → Source → GitHub Actions** once. For a first deployment or a retry, open **Actions → Publish phone app → Run workflow**, select **main**, then click **Run workflow**.
+
+1. Edit the app under phone/. Run the Node test command above and update the service worker cache ID if prompted. Rerun the tests.
+2. Push the reviewed phone changes to main. The Pages workflow tests the phone app and publishes only the eight named assets from phone/ directly at the site root. If the asset list changes, review the workflow allowlist and the service worker cache list together.
+3. Check the deployment job in Actions. Open the HTTPS address online, wait for offline readiness and reopen after activation. Check an example task survives an offline restart. Keep the site address and browser profile stable. Export from the old address before moving to a different URL and import at the new address if needed.
