@@ -1,5 +1,5 @@
 const prefix = 'study-v2:' + self.registration.scope + ':';
-const name = prefix + '3';
+const name = prefix + '4';
 const files = ['./','index.html','app.js','core.js','supabase.js','storage.js','style.css','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(name);

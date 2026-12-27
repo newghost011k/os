@@ -10,7 +10,8 @@ The live app runs from main. V2 is a separate trial. Each row lists the problem,
 | 3 Bundles and portfolio capture | Done | Retain links, notes and evidence | Free | Link permissions | Low |
 | 3 Confirmed attendance what-if | Done | Plan using actual counts | Free | Attendance records | Low |
 | 3 Today, in-app reminders, repeats, subtasks, search | Done | Avoid missing work | Free | Local schedule | Medium |
-| 4 Goals, milestones, weekly actions, hints, retries, proof and bad weeks | Not started | Practise independently | Free | Learning history | Medium |
+| 4 Skill checks, hints and evidence after two days | Done | Distinguish guided work from independent retries | Free | Self-reported proof | Medium |
+| 4 SMART goals, milestones, weekly tasks and bad-week mode | Done | Turn goals into manageable practice | Free | Personal plans | Medium |
 | 5 Tutor, document reading, notice drafts and interviews | Not started | Get feedback and catch deadlines | Free prompts | Pasted content leaves device | Medium |
 | 6 Exam packs, submission checks, file drop and sharing | Not started | Keep materials together | Existing storage | File names and link permissions | Medium |
 | 7 Study partner | Not started | Share progress | Free | Weekly counts | Low |

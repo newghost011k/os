@@ -72,3 +72,14 @@ test('reminder and recurring occurrence reset',()=>{
   assert.deepEqual(next.data.checks,[]);
   assert.throws(()=>validate('task',{...task,code:'javascript:alert(1)'}));
 });
+import {recordAttempt,progress} from './web/core.js';
+test('only a delayed independent retry with evidence counts',()=>{
+  const work={work:'trace',result:'matched',passed:true,proof:'test run'};
+  const first=recordAttempt({},work,'2030-01-01');
+  assert.equal(first.retry,'2030-01-03');
+  assert.equal(progress(first),0);
+  assert.equal(progress(recordAttempt(first,work,'2030-01-02')),0);
+  assert.equal(progress(recordAttempt({...first,hint:1},work,'2030-01-03')),0);
+  assert.equal(progress(recordAttempt(first,{...work,proof:''},'2030-01-03')),0);
+  assert.equal(progress(recordAttempt(first,work,'2030-01-03')),1);
+});

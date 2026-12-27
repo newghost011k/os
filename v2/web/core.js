@@ -161,3 +161,16 @@ export function dueNow(d, day=today()) {
   return !d.done && Boolean((d.due && d.due<=day) || (d.reminder && d.reminder<=day));
 }
 
+export function recordAttempt(goal, attempt, date=today()) {
+  if (!attempt.work?.trim() || !attempt.result?.trim()) throw Error('Record your attempt and result.');
+  const history = goal.history || [];
+  const verified = Boolean(goal.retry && date >= goal.retry && !goal.hint &&
+    attempt.passed && attempt.proof?.trim());
+  const entry = {...attempt,date,hints:goal.hint||0,verified};
+  return {...goal,history:[...history,entry],hint:0,retry:offset(date,2)};
+}
+
+export function progress(goal) {
+  return (goal.history || []).filter(a=>a.verified && a.proof?.trim()).length;
+}
+

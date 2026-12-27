@@ -35,3 +35,7 @@ Run py v2/desktop.py for the v2 bar and local workspace. See v2/SETUP.md before 
 ### Stage 3 — Add task details, scheduling, attendance scenarios and portfolio capture
 
 Six v2 Node tests and local desktop plus offline mobile-width Edge passed. Fixed the Tk edit adapter rejecting extra bundle fields. The retry test now waits for the subtask save before completion and checks the advanced reminder date. Repeats create one next occurrence. Reminders are in Today while open. Use distinct term/course labels. Resolve overlapping daily totals before forecasting. Next implement independent practice and goal review.
+
+### Stage 4 — Add weekly actions and evidence-based retry practice
+
+Seven Node tests and both browser paths passed. Tested creating a goal, asking for one hint, logging a practice attempt and scheduling a smaller action. Progress uses self-attested passes with evidence, a two-day interval and zero app hints. It cannot verify external assistance. Next add explicit copy-only AI prompts and reviewed task drafts.

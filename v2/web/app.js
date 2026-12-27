@@ -1,5 +1,5 @@
 import {fresh, change, checkState, today, resolve, importV1, syncRecords, same,
-        forecast, completeTask, dueNow} from './core.js';
+        forecast, completeTask, dueNow, recordAttempt, progress} from './core.js';
 import {transaction, recovery, desktop, bridge} from './storage.js';
 
 const $ = id => document.getElementById(id);
@@ -43,6 +43,10 @@ const taskFields = [['course','Course'],['title','Task'],['due','Due','date',tru
   ['reminder','Show in Today from','date',true],['repeat','Repeat every N days','number',true],
   ['steps','Subtasks, one per line','textarea',true]];
 const types = {
+  goal:['Goal',[['title','Specific skill or outcome'],['metric','Number of independent retries to pass','number'],
+    ['capacity','What makes this feasible?'],['why','Why this matters'],['due','Target date','date'],
+    ['milestones','Milestones, one per line','textarea'],['challenge','Skill check and expected result','textarea'],
+    ['small','Smallest useful action on a hard week']]],
   portfolio:['Project',[['title','Project'],['screenshot','Screenshot link','url'],['code','Code link','url'],['learned','What I learned','textarea']]],
   task:['Task',taskFields],
   attendance:['Attendance',[['course','Course'],['due','Class date','date'],['held','Held','number'],['attended','Attended','number']]],
@@ -105,6 +109,8 @@ function editor(kind, row, defaults = {}) {
   fields((row?'Edit ':'Add ')+label.toLowerCase(),schema,initial,async values=>{
     const data = {...initial,...values};
     if (kind==='task') data.done ??= false;
+    if (kind==='goal' && (!Number.isSafeInteger(data.metric)||data.metric<1))
+      throw Error('Choose a positive whole number for your goal.');
     if (kind==='task' && data.repeat!==null && (!data.due || !Number.isSafeInteger(data.repeat) ||
         data.repeat<1 || data.repeat>3650)) throw Error('Enter a due date and a repeat interval of 1–3650 days.');
     if (data.steps!==initial.steps) data.checks=[];
@@ -178,6 +184,12 @@ function card(row, parent=page) {
 
 let search = '';
 function taskList(onlyToday) {
+  if (onlyToday) {
+    for (const {data} of rows('goal')) {
+      if (data.retry && data.retry<=today() && progress(data)<data.metric)
+        button(page,'Retry · '+data.title,()=>{view='Mentor';render();});
+    }
+  }
   const input = element('input');
   input.type='search';
   input.placeholder='Search title, course or notes';
@@ -374,7 +386,57 @@ function accountPage() {
   }
 }
 
-const screens = {Tasks:()=>taskList(false),Today:()=>taskList(true),Attendance:attendance,
+let badWeek=false;
+function mentor() {
+  const menu=actions(page);
+  button(menu,'Add goal',()=>editor('goal'),'primary');
+  button(menu,badWeek?'Full week':'Bad week',()=>{badWeek=!badWeek;render();});
+  const hints=['Write one concrete input and what should happen.',
+    'Trace the example manually. What changes at each step?',
+    'Write only the first step in pseudocode. Test it with an empty or boundary case.'];
+  for (const row of rows('goal')) {
+    const d=row.data;
+    const item=element('article');
+    element('h2',d.title,item);
+    element('p',progress(d)+' / '+d.metric+' independent retries with evidence · by '+d.due,item);
+    if (row.conflict) {element('p','Resolve under Account.',item);continue;}
+    const steps=d.milestones.split('\n').filter(s=>s.trim());
+    const bar=actions(item);
+    const assign=(title)=>editor('task',null,{course:'Practice',title,goal:row.id,due:today()});
+    if (badWeek) {
+      element('p',d.small,item);
+      button(bar,'Schedule small action',()=>assign(d.small));
+      continue;
+    }
+    element('p',d.why+'\n'+d.capacity,item);
+    for (const step of steps) {
+      const tasks=rows('task').filter(r=>r.data.goal===row.id && r.data.milestone===step);
+      const section=element('section',null,item);
+      element('h2',step,section);
+      for (const t of tasks) element('p',(t.data.done?'Done · ':'Open · ')+t.data.title,section);
+      button(section,'Plan weekly action',()=>editor('task',null,
+        {course:'Practice',goal:row.id,milestone:step,title:step,due:today()}));
+    }
+    element('p',d.challenge,item);
+    element('small',d.retry?'Next independent retry · '+d.retry:'Try once from a blank page. Retry a changed case after two days.',item);
+    for (const hint of hints.slice(0,d.hint||0)) element('p',hint,item);
+    const saveGoal=next=>update(draft=>{expectRow(draft,row);change(draft,'goal',next,row.id);});
+    const controls=actions(item);
+    if ((d.hint||0)<hints.length) button(controls,'One hint',()=>saveGoal({...d,hint:(d.hint||0)+1}));
+    button(controls,'Log attempt',()=>fields('Skill check',[
+      ['work','What did you try?','textarea'],['result','Expected vs actual','textarea'],
+      ['proof','Evidence, test output or link','textarea',true],
+      ['passed','I passed a changed case independently','checkbox',true]],{},
+      input=>saveGoal(recordAttempt(d,input))));
+    button(controls,'Edit goal',()=>editor('goal',row));
+    for (const entry of [...(d.history||[])].reverse()) {
+      element('p',entry.date+' · '+(entry.verified?'Evidence recorded':'Practice')+
+        '\n'+entry.work+'\n'+entry.result+'\n'+entry.proof,item);
+    }
+  }
+}
+
+const screens = {Tasks:()=>taskList(false),Today:()=>taskList(true),Mentor:mentor,Attendance:attendance,
   Marks:()=>list('mark'),Portfolio:()=>list('portfolio'),Account:accountPage};
 function render() {
   const all = Object.values(state.rows);
