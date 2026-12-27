@@ -16,7 +16,7 @@ node --test tests/phone.test.mjs
 | Python unittest | 8 | 0 | Empty list, add/edit/complete/delete, overdue, due today, undated, interrupted save and backup, damaged JSON, invalid dates, duplicates, newest edit, deletion tie, synthetic workbook filtering, serial date and malformed row |
 | Node test | 5 | 0 | Add/edit/complete, identity, newer edit, duplicate imports, deletion and stale data, calendar days, damaged task rejection |
 
-Both commands exited 0. Synthetic temporary XML workbook parts exercise the parser. These suites test model and import functions. They do not drive the desktop UI, install the PWA or simulate an actual device transfer. GitHub Actions was pending the first private push when this report was written. Check the Actions tab for the commit actually pushed.
+Both commands exited 0. Synthetic temporary XML workbook parts exercise the parser. These suites test model and import functions. They do not drive the desktop UI, install the PWA or simulate an actual device transfer. GitHub Actions run 52097328469 passed both commands on windows-latest for commit 6def4a7a39a14f687c65975f7e9f40eba8904241. The local rerun on that commit also passed all 13 tests.
 
 ## Manual checklist — outstanding
 
@@ -25,5 +25,3 @@ Both commands exited 0. Synthetic temporary XML workbook parts exercise the pars
 - [ ] Move opacity between 85% and 100% over light and dark backgrounds. Check text and controls remain readable.
 - [ ] On Motorola, install the PWA using HTTPS, wait for offline readiness and reopen in airplane mode. Add, edit and complete a fake task. Restart and verify persistence.
 - [ ] Exchange a synthetic JSON file through Smart Connect both ways. Reimport it, check there is one row per ID, then delete on one side and confirm an older export cannot revive it. Verify recovery using a backup.
-- [ ] Confirm the Windows Actions job passes for the pushed commit.
-
