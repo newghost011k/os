@@ -90,3 +90,10 @@ test('prompts use only supplied excerpts and discard unsolicited draft fields',(
   assert.deepEqual(draft,{title:'Read',due:'',course:'QA',notes:'Read chapter'});
   assert.throws(()=>suggestions('[{}]'));
 });
+test('exam packs keep only links, text and checklist entries',()=>{
+  const s=fresh('trial');
+  const data={title:'Sample',steps:'Check file',file:'https://example.org',checks:[0]};
+  change(s,'pack',data);
+  assert.deepEqual(Object.values(checkState(s,'trial').rows)[0].data,data);
+  assert.throws(()=>change(s,'pack',{...data,file:'file:///local'}));
+});

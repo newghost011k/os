@@ -43,3 +43,7 @@ Seven Node tests and both browser paths passed. Tested creating a goal, asking f
 ### Stage 5 — Prepare portable prompts and require individual draft approval
 
 Eight Node tests and desktop and standalone Edge passed. Tested clipboard copy and approving one of two synthetic notice drafts. A transient detached checkbox in the browser harness required checking the rerendered element. AI help uses selected text only. No external requests, live model or automatic document extraction. Next implement exam packs, checks and Windows drop handling.
+
+### Stage 6 — Add exam packs and local Windows submission checks
+
+Nine Node tests and both browser paths passed. Tested tkinterdnd2 0.4.3 registration and a simulated single-file drop, size and extension checks using a temporary file. Physical Explorer drop, real link permissions and Smart Connect remain UNVERIFIED. Next add a preview of numeric weekly counts with explicit copy only.

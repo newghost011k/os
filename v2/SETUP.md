@@ -4,6 +4,8 @@ Use synthetic data and a separate browser profile. Keep the main installation as
 
 ## Local
 
+For optional Windows file drops, install the free Tk extension using `py -m pip install tkinterdnd2==0.4.3` with the same Python used for the bar. Restart and drag a single file from Explorer onto the bar. Enter only the limits in the actual brief. The checker reads the file name and size locally. Add your own OneDrive HTTPS links to tasks or Packs. Use Smart Connect separately to move originals. Physical drag from Explorer is UNVERIFIED.
+
 On Windows run `py v2/desktop.py` with Python 3.12 including Tk. Leave the bar and its local workspace tab open. The bar and browser share SQLite under %LOCALAPPDATA%/StudySpaceV2. Reopen Workspace v2 to use the full interface. Desktop sync runs in that tab. Launch a single workspace tab per device. Browser storage holds the session on this trusted profile. Native credential protection is UNVERIFIED. The local bridge trusts the Windows user and the loopback origin. Avoid shared machines.
 
 For a standalone trial run `python -m http.server 8082 --bind 127.0.0.1 --directory v2/web` and open http://127.0.0.1:8082/. For Motorola, publish only v2/web on a dedicated separate HTTPS origin, open it online and install in Chrome. Never replace the main phone site during the trial. The standalone app uses IndexedDB and caches only app assets. Bump the cache name in sw.js after asset changes. Offline reopening on your Motorola is UNVERIFIED.

@@ -44,6 +44,10 @@ const taskFields = [['course','Course'],['title','Task'],['due','Due','date',tru
   ['reminder','Show in Today from','date',true],['repeat','Repeat every N days','number',true],
   ['steps','Subtasks, one per line','textarea',true]];
 const types = {
+  pack:['Exam pack',[['title','Exam or submission'],['course','Course'],['due','Date','date',true],
+    ['file','OneDrive folder or brief','url',true],['code','Code link','url',true],
+    ['notes','Topics, materials and practice questions','textarea'],
+    ['steps','Checks, one per line','textarea']]],
   goal:['Goal',[['title','Specific skill or outcome'],['metric','Number of independent retries to pass','number'],
     ['capacity','What makes this feasible?'],['why','Why this matters'],['due','Target date','date'],
     ['milestones','Milestones, one per line','textarea'],['challenge','Skill check and expected result','textarea'],
@@ -137,6 +141,10 @@ function card(row, parent=page) {
   if (row.kind==='mark') description += ' · '+(d.earned ?? 'Pending')+' / '+d.possible;
   element('small',description,item);
   if (d.notes || d.learned) element('p',d.notes || d.learned,item);
+  if (row.kind==='pack') {
+    const count=d.steps.split('\n').filter(s=>s.trim()).length;
+    element('p',(d.checks?.length||0)+' / '+count+' checks marked',item);
+  }
   for (const key of ['file','code','screenshot']) {
     if (!d[key] || !/^https:\/\//i.test(d[key])) continue;
     const a = element('a',key==='file'?'OneDrive':key,item);
@@ -473,7 +481,15 @@ function helpPage() {
   });
 }
 
-const screens = {Tasks:()=>taskList(false),Today:()=>taskList(true),Mentor:mentor,'AI help':helpPage,Attendance:attendance,
+function packs() {
+  element('p','Keep files in a OneDrive folder and paste its link. Check who can open it before sharing. To move a file to your other device use Smart Connect directly.');
+  button(page,'Add exam pack',()=>editor('pack',null,{
+    steps:'Check the current brief and deadline\nOpen the final file and check its contents\nCheck file name, type and size\nConfirm link permissions\nVerify submission receipt'
+  }),'primary');
+  rows('pack').forEach(row=>card(row));
+}
+
+const screens = {Tasks:()=>taskList(false),Today:()=>taskList(true),Mentor:mentor,'AI help':helpPage,Packs:packs,Attendance:attendance,
   Marks:()=>list('mark'),Portfolio:()=>list('portfolio'),Account:accountPage};
 function render() {
   const all = Object.values(state.rows);

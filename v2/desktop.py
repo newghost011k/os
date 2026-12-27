@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tkinter import messagebox
+from tkinter import ttk
 
 HERE = Path(__file__).resolve().parent
 WINDOWS = HERE.parent / 'windows'
@@ -21,6 +22,62 @@ Bar = runpy.run_path(str(WINDOWS / 'bar.pyw'))['Bar']
 ROOT = Path(os.environ['LOCALAPPDATA']) / 'StudySpaceV2'
 ADDRESS = ('127.0.0.1', 48761)
 ORIGIN = 'http://127.0.0.1:48761'
+
+
+def submission_check(path, suffix='', max_mb=''):
+    file = Path(path)
+    if not file.is_file():
+        raise ValueError('Drop one regular file.')
+    size = file.stat().st_size
+    checks = []
+    if not size:
+        checks.append('Empty file')
+    if suffix.strip() and file.suffix.lower() != '.'+suffix.strip().lstrip('.').lower():
+        checks.append('File extension differs from the requirement')
+    if max_mb.strip():
+        limit = float(max_mb)
+        if not 0 < limit < float('inf'):
+            raise ValueError('Enter a positive size limit.')
+        if size > limit * 1000000:
+            checks.append('File exceeds the size limit')
+    return file.name, size, checks
+
+
+def enable_drop(root, widget, file_type):
+    def dropped(event):
+        paths = root.tk.splitlist(event.data)
+        if len(paths) != 1:
+            messagebox.showinfo('Submission check','Drop one file at a time.',parent=root)
+            return
+        path = paths[0]
+        try:
+            name,size,_ = submission_check(path)
+        except (OSError,ValueError) as err:
+            messagebox.showerror('Submission check',str(err),parent=root)
+            return
+        box=tk.Toplevel(root)
+        box.title('Local submission check')
+        box.attributes('-topmost',True)
+        ttk.Label(box,text=f'{name} · {size:,} bytes',wraplength=360).pack(padx=15,pady=8)
+        entries=[]
+        for label in ['Required extension (optional)','Maximum MB (optional)']:
+            ttk.Label(box,text=label).pack()
+            field=ttk.Entry(box,width=35)
+            field.pack(padx=15,pady=4)
+            entries.append(field)
+        result=ttk.Label(box,text='Check the contents yourself before submission.',wraplength=350)
+        def check():
+            try:
+                _,_,issues=submission_check(path,*(e.get() for e in entries))
+                result.configure(text='\n'.join(issues) or 'Entered checks passed. Verify the contents and submission receipt.')
+            except (OSError,ValueError) as err:
+                result.configure(text=str(err))
+        ttk.Button(box,text='Check file',command=check).pack(pady=6)
+        result.pack(padx=12,pady=8)
+        ttk.Label(box,text='Share with OneDrive or Smart Connect outside this app.').pack(padx=12,pady=8)
+    widget.drop_target_register(file_type)
+    widget.dnd_bind('<<Drop>>',dropped)
+    return dropped
 
 
 def database():
@@ -196,13 +253,20 @@ class StudyBar(Bar):
 
 
 if __name__ == '__main__':
-    root = tk.Tk()
+    try:
+        from tkinterdnd2 import TkinterDnD, DND_FILES
+        root = TkinterDnD.Tk()
+    except ImportError:
+        DND_FILES = None
+        root = tk.Tk()
     root.withdraw()
     try:
         server = ThreadingHTTPServer(ADDRESS,Workspace)
         server.account = 'local'
         threading.Thread(target=server.serve_forever,daemon=True).start()
         bar = StudyBar(root,server)
+        if DND_FILES:
+            enable_drop(root,bar.canvas,DND_FILES)
         root.deiconify()
         bar.workspace()
         root.mainloop()

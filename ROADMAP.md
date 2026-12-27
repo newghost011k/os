@@ -15,5 +15,7 @@ The live app runs from main. V2 is a separate trial. Each row lists the problem,
 | 5 Hosted AI API | Not started | Optional automatic generation | No verified free backend | Server credentials | High |
 | 5 Notice and syllabus review | Done | Approve drafted tasks individually | Free | Review excerpts | Medium |
 | 5 Tutor, document excerpts and interview prompts | Done | Seek structured feedback | Free copy workflow | User-selected text leaves device when pasted | Low |
-| 6 Exam packs, submission checks, file drop and sharing | Not started | Keep materials together | Existing storage | File names and link permissions | Medium |
+| 6 Exam packs and submission checklist | Done | Gather links and review work | Existing storage | Private URLs | Low |
+| 6 Local Windows file drop | Partial | Catch size or extension mistakes | Optional free TkDnD | Filename stays local | Medium |
+| 6 OneDrive and Smart Connect | Unverified | Move files externally | Existing services | Check permissions | Low |
 | 7 Study partner | Not started | Share progress | Free | Weekly counts | Low |
