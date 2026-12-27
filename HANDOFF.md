@@ -8,3 +8,4 @@ Current release is v1. Windows Design A replaces only the presentation layer. Th
 - Keep local data and backup files outside Git. Use fake fixtures only. The ignore file permits a short list of paths. Review new files explicitly before expanding it.
 - See README.md for setup, test commands and recovery. Check TEST_REPORT.md before release. Record the real Actions outcome separately after a private push. Pending device checks include playback, dragging, opacity and Android offline transfer.
 
+Local release baseline: 8 Python tests and 5 Node tests passed against 1eb7d47. See TEST_REPORT.md for outstanding checks. The first private push requires file-list approval and a verified writable private destination.
