@@ -83,3 +83,10 @@ test('only a delayed independent retry with evidence counts',()=>{
   assert.equal(progress(recordAttempt(first,{...work,proof:''},'2030-01-03')),0);
   assert.equal(progress(recordAttempt(first,work,'2030-01-03')),1);
 });
+import {promptFor,promptModes,suggestions} from './web/core.js';
+test('prompts use only supplied excerpts and discard unsolicited draft fields',()=>{
+  for (const key in promptModes) assert.ok(promptFor(key,'example').endsWith('example'));
+  const draft=suggestions(JSON.stringify([{title:'Read',due:'',course:'QA',excerpt:'Read chapter',done:true,file:'https://example.org'}]))[0];
+  assert.deepEqual(draft,{title:'Read',due:'',course:'QA',notes:'Read chapter'});
+  assert.throws(()=>suggestions('[{}]'));
+});

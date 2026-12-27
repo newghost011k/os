@@ -1,6 +1,7 @@
 import {fresh, change, checkState, today, resolve, importV1, syncRecords, same,
         forecast, completeTask, dueNow, recordAttempt, progress} from './core.js';
 import {transaction, recovery, desktop, bridge} from './storage.js';
+import {promptModes,promptFor,suggestions} from './core.js';
 
 const $ = id => document.getElementById(id);
 const page = $('page');
@@ -103,7 +104,7 @@ function expectRow(draft,row) {
   if (row && !same(draft.rows[row.id],row)) throw Error('Record changed. Reopen it and retry.');
 }
 
-function editor(kind, row, defaults = {}) {
+function editor(kind, row, defaults = {}, approved) {
   const [label,schema] = types[kind];
   const initial = row?.data || defaults;
   fields((row?'Edit ':'Add ')+label.toLowerCase(),schema,initial,async values=>{
@@ -123,7 +124,8 @@ function editor(kind, row, defaults = {}) {
         throw Error('Edit the existing daily total for this course.');
       change(draft,kind,data,row?.id);
     });
-  });
+    if (approved) approved();
+  },approved?'Approve and save':'Save');
 }
 
 function card(row, parent=page) {
@@ -436,13 +438,49 @@ function mentor() {
   }
 }
 
-const screens = {Tasks:()=>taskList(false),Today:()=>taskList(true),Mentor:mentor,Attendance:attendance,
+async function copyText(value) {
+  await navigator.clipboard.writeText(value);
+  message('Copied. Review before sharing.');
+}
+
+function helpPage() {
+  element('p','Use a redacted excerpt. This page keeps it in memory until you leave. Only text you explicitly copy and paste reaches another tool.');
+  const mode=element('select');
+  for (const key of Object.keys(promptModes)) mode.add(new Option(key,key));
+  const source=element('textarea',null,element('label','Question, project details or document excerpt'));
+  const preview=element('textarea',null,element('label','Review the prompt'));
+  preview.readOnly=true;
+  const prepare=()=>{preview.value=source.value.trim()?promptFor(mode.value,source.value):'';};
+  source.oninput=mode.onchange=prepare;
+  button(page,'Copy prompt',()=>copyText(promptFor(mode.value,source.value)),'primary');
+  const reply=element('textarea',null,element('label','Optional · paste the notice or syllabus JSON response'));
+  const drafts=element('section');
+  button(page,'Preview drafts',()=>{
+    drafts.replaceChildren();
+    const items=suggestions(reply.value);
+    if (!items.length) element('p','No drafts.',drafts);
+    for (const draft of items) {
+      const item=element('article',null,drafts);
+      element('h2',draft.title,item);
+      element('p',[draft.course,draft.due||'CHECK THIS',draft.notes].join('\n'),item);
+      const bar=actions(item);
+      button(bar,'Review task',()=>editor('task',null,draft,()=>{
+        item.remove();
+        message('Approved task saved.');
+      }));
+      button(bar,'Discard',()=>item.remove());
+    }
+  });
+}
+
+const screens = {Tasks:()=>taskList(false),Today:()=>taskList(true),Mentor:mentor,'AI help':helpPage,Attendance:attendance,
   Marks:()=>list('mark'),Portfolio:()=>list('portfolio'),Account:accountPage};
 function render() {
   const all = Object.values(state.rows);
   const conflicts = all.filter(r=>r.conflict).length;
   const status = client ? all.filter(r=>r.op).length+' pending' : 'Local trial';
   $('connection').textContent = status+(conflicts?' · '+conflicts+' conflicts':'')+(navigator.onLine?'':' · offline');
+  if (view==='AI help' && page.querySelector('textarea')) return;
   $('nav').replaceChildren();
   for (const name of Object.keys(screens)) button($('nav'),name,()=>{
     view=name; message('');render();

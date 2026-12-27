@@ -39,3 +39,7 @@ Six v2 Node tests and local desktop plus offline mobile-width Edge passed. Fixed
 ### Stage 4 — Add weekly actions and evidence-based retry practice
 
 Seven Node tests and both browser paths passed. Tested creating a goal, asking for one hint, logging a practice attempt and scheduling a smaller action. Progress uses self-attested passes with evidence, a two-day interval and zero app hints. It cannot verify external assistance. Next add explicit copy-only AI prompts and reviewed task drafts.
+
+### Stage 5 — Prepare portable prompts and require individual draft approval
+
+Eight Node tests and desktop and standalone Edge passed. Tested clipboard copy and approving one of two synthetic notice drafts. A transient detached checkbox in the browser harness required checking the rerendered element. AI help uses selected text only. No external requests, live model or automatic document extraction. Next implement exam packs, checks and Windows drop handling.
