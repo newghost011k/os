@@ -197,3 +197,23 @@ export function suggestions(raw) {
   });
 }
 
+// Only fixed labels and counts can enter the partner clipboard text.
+export function weeklySummary(state, day=today()) {
+  const start = offset(day,-6);
+  const recent = date => typeof date === 'string' && date >= start && date <= day;
+  let completed=0, practice=0, independent=0;
+  for (const row of Object.values(state.rows)) {
+    if (row.deleted || row.conflict) continue;
+    if (row.kind==='task' && row.data.done && recent(row.data.completed)) completed++;
+    if (row.kind==='goal') {
+      for (const entry of row.data.history || []) {
+        if (!recent(entry.date)) continue;
+        practice++;
+        if (entry.verified && entry.proof?.trim()) independent++;
+      }
+    }
+  }
+  return ['Last 7 days','Tasks completed: '+completed,'Practice attempts: '+practice,
+    'Independent retries with evidence: '+independent].join('\n');
+}
+

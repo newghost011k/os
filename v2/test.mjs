@@ -97,3 +97,14 @@ test('exam packs keep only links, text and checklist entries',()=>{
   assert.deepEqual(Object.values(checkState(s,'trial').rows)[0].data,data);
   assert.throws(()=>change(s,'pack',{...data,file:'file:///local'}));
 });
+import {weeklySummary} from './web/core.js';
+test('partner summary is exactly four fixed lines with counts only',()=>{
+  const s=fresh('private-account');
+  const privateFields={...task,title:'Sensitive',course:'Private',notes:'Never share',file:'https://example.org'};
+  for (const completed of ['2030-01-01','2030-01-07','2030-01-08','2029-12-31'])
+    change(s,'task',{...privateFields,done:true,completed});
+  change(s,'mark',{...privateFields,earned:2,possible:10});
+  change(s,'goal',{...privateFields,history:[{date:'2030-01-02',verified:true,proof:'private proof'}]});
+  assert.equal(weeklySummary(s,'2030-01-07'),
+    'Last 7 days\nTasks completed: 2\nPractice attempts: 1\nIndependent retries with evidence: 1');
+});

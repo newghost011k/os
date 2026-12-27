@@ -18,4 +18,4 @@ The live app runs from main. V2 is a separate trial. Each row lists the problem,
 | 6 Exam packs and submission checklist | Done | Gather links and review work | Existing storage | Private URLs | Low |
 | 6 Local Windows file drop | Partial | Catch size or extension mistakes | Optional free TkDnD | Filename stays local | Medium |
 | 6 OneDrive and Smart Connect | Unverified | Move files externally | Existing services | Check permissions | Low |
-| 7 Study partner | Not started | Share progress | Free | Weekly counts | Low |
+| 7 Study partner preview and copy | Done | Share progress without records | Free | Only three aggregate counts | Low |

@@ -47,3 +47,7 @@ Eight Node tests and desktop and standalone Edge passed. Tested clipboard copy a
 ### Stage 6 — Add exam packs and local Windows submission checks
 
 Nine Node tests and both browser paths passed. Tested tkinterdnd2 0.4.3 registration and a simulated single-file drop, size and extension checks using a temporary file. Physical Explorer drop, real link permissions and Smart Connect remain UNVERIFIED. Next add a preview of numeric weekly counts with explicit copy only.
+
+### Stage 7 — Limit study partner sharing to reviewed weekly totals
+
+Ten Node tests and both Edge paths passed. On Windows the clipboard supplies CRLF. The retest normalised line endings and verified every label and count. No external send or access to records is offered. Next complete release checks, verify hosted account isolation and perform a supervised migration rehearsal.

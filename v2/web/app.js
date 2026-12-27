@@ -1,7 +1,7 @@
 import {fresh, change, checkState, today, resolve, importV1, syncRecords, same,
         forecast, completeTask, dueNow, recordAttempt, progress} from './core.js';
 import {transaction, recovery, desktop, bridge} from './storage.js';
-import {promptModes,promptFor,suggestions} from './core.js';
+import {promptModes,promptFor,suggestions,weeklySummary} from './core.js';
 
 const $ = id => document.getElementById(id);
 const page = $('page');
@@ -489,7 +489,14 @@ function packs() {
   rows('pack').forEach(row=>card(row));
 }
 
-const screens = {Tasks:()=>taskList(false),Today:()=>taskList(true),Mentor:mentor,'AI help':helpPage,Packs:packs,Attendance:attendance,
+function partner() {
+  element('p','Review these totals before copying. Paste them into your own conversation if you choose to share.');
+  const preview=weeklySummary(state);
+  element('pre',preview,element('article'));
+  button(page,'Copy weekly summary',()=>copyText(preview),'primary');
+}
+
+const screens = {Tasks:()=>taskList(false),Today:()=>taskList(true),Mentor:mentor,'AI help':helpPage,Packs:packs,Partner:partner,Attendance:attendance,
   Marks:()=>list('mark'),Portfolio:()=>list('portfolio'),Account:accountPage};
 function render() {
   const all = Object.values(state.rows);
